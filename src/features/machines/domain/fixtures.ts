@@ -26,6 +26,15 @@ export const conveyorMachine = machineSchema.parse({
       metadata: {},
     },
     {
+      id: "component-shaft-01",
+      type: "shaft",
+      name: "Drive shaft",
+      manufacturer: "Motion Works",
+      model: "MW-S45",
+      specifications: { diameterMm: 45, lengthMm: 500, material: "Steel" },
+      metadata: {},
+    },
+    {
       id: "component-pulley-01",
       type: "pulley",
       name: "Drive pulley",
@@ -49,8 +58,15 @@ export const conveyorMachine = machineSchema.parse({
       parameters: {},
     },
     {
-      id: "connection-gearbox-pulley-01",
+      id: "connection-gearbox-shaft-01",
       sourceComponentId: "component-gearbox-01",
+      targetComponentId: "component-shaft-01",
+      connectionType: "mechanical",
+      parameters: {},
+    },
+    {
+      id: "connection-shaft-pulley-01",
+      sourceComponentId: "component-shaft-01",
       targetComponentId: "component-pulley-01",
       connectionType: "mechanical",
       parameters: {},
@@ -63,6 +79,13 @@ export const conveyorMachine = machineSchema.parse({
       parameters: {},
     },
   ],
+  diagramPositions: {
+    "component-motor-01": { x: 300, y: 0 },
+    "component-gearbox-01": { x: 300, y: 150 },
+    "component-shaft-01": { x: 300, y: 300 },
+    "component-pulley-01": { x: 100, y: 450 },
+    "component-conveyor-01": { x: 500, y: 450 },
+  },
 });
 
 export const machineFixtures = [conveyorMachine];

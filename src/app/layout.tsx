@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { MachineStoreHydration } from "@/features/machines/state/machine-store-hydration";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -11,6 +12,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en">
       <body>
+        <MachineStoreHydration />
         <div className="min-h-screen bg-slate-50">
           <header className="border-b border-slate-200 bg-white">
             <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8">

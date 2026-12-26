@@ -1,3 +1,4 @@
+@import "@xyflow/react/dist/style.css";
 @import "tailwindcss";
 
 :root {
@@ -54,4 +55,16 @@
 
 .empty-panel {
   @apply rounded-xl border border-dashed border-slate-300 bg-white px-5 py-10 text-center text-sm text-slate-500;
+}
+
+.react-flow__controls {
+  @apply overflow-hidden rounded-lg border border-slate-200 shadow-sm;
+}
+
+.react-flow__controls-button {
+  @apply border-slate-200 bg-white fill-slate-600;
+}
+
+.react-flow__controls-button:hover {
+  @apply bg-slate-50;
 }

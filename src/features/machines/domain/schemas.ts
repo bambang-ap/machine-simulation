@@ -94,6 +94,7 @@ export const machineSchema: z.ZodType<Machine> = z.object({
   description: z.string(),
   components: z.array(componentSchema),
   connections: z.array(connectionSchema),
+  diagramPositions: z.record(z.string(), z.object({ x: z.number(), y: z.number() })).optional(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

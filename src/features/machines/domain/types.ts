@@ -72,12 +72,18 @@ export interface Connection {
   parameters: Record<string, ConnectionParameter>;
 }
 
+export interface DiagramPosition {
+  x: number;
+  y: number;
+}
+
 export interface Machine {
   id: string;
   name: string;
   description: string;
   components: Component[];
   connections: Connection[];
+  diagramPositions?: Record<string, DiagramPosition>;
   createdAt: string;
   updatedAt: string;
 }
