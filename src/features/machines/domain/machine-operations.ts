@@ -55,10 +55,60 @@ export function addConnectionToMachine(
   if (machine.connections.some((item) => item.id === validatedConnection.id)) {
     throw new Error(`Connection "${validatedConnection.id}" already exists in this machine.`);
   }
+  if (
+    machine.connections.some(
+      (item) =>
+        item.sourceComponentId === validatedConnection.sourceComponentId &&
+        item.targetComponentId === validatedConnection.targetComponentId,
+    )
+  ) {
+    throw new Error("A connection already exists between these components.");
+  }
 
   return machineSchema.parse({
     ...machine,
     connections: [...machine.connections, validatedConnection],
+    updatedAt: timestamp,
+  });
+}
+
+export function removeConnectionFromMachine(
+  machine: Machine,
+  connectionId: string,
+  timestamp: string,
+): Machine {
+  if (!machine.connections.some((connection) => connection.id === connectionId)) {
+    throw new Error(`Connection "${connectionId}" was not found in this machine.`);
+  }
+
+  return machineSchema.parse({
+    ...machine,
+    connections: machine.connections.filter((connection) => connection.id !== connectionId),
+    updatedAt: timestamp,
+  });
+}
+
+export function removeComponentFromMachine(
+  machine: Machine,
+  componentId: string,
+  timestamp: string,
+): Machine {
+  if (!machine.components.some((component) => component.id === componentId)) {
+    throw new Error(`Component "${componentId}" was not found in this machine.`);
+  }
+
+  const diagramPositions = { ...machine.diagramPositions };
+  delete diagramPositions[componentId];
+
+  return machineSchema.parse({
+    ...machine,
+    components: machine.components.filter((component) => component.id !== componentId),
+    connections: machine.connections.filter(
+      (connection) =>
+        connection.sourceComponentId !== componentId &&
+        connection.targetComponentId !== componentId,
+    ),
+    diagramPositions,
     updatedAt: timestamp,
   });
 }

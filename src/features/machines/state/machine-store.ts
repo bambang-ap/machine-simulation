@@ -6,6 +6,8 @@ import {
   addComponentToMachine,
   addConnectionToMachine,
   createMachine,
+  removeComponentFromMachine,
+  removeConnectionFromMachine,
   updateComponentInMachine,
   updateDiagramPosition,
 } from "../domain/machine-operations";
@@ -17,6 +19,8 @@ interface MachineStore {
   createMachine: (name: string, description: string) => Machine;
   addComponent: (machineId: string, component: Component) => void;
   addConnection: (machineId: string, connection: Connection) => void;
+  removeConnection: (machineId: string, connectionId: string) => void;
+  removeComponent: (machineId: string, componentId: string) => void;
   updateComponent: (machineId: string, component: Component) => void;
   updateDiagramPosition: (machineId: string, componentId: string, position: DiagramPosition) => void;
 }
@@ -50,6 +54,24 @@ export const useMachineStore = create<MachineStore>()(
       addConnection: (machineId, connection) => {
         const machine = findMachine(get().machines, machineId);
         const updatedMachine = addConnectionToMachine(machine, connection, new Date().toISOString());
+        set((state) => ({ machines: replaceMachine(state.machines, machineId, updatedMachine) }));
+      },
+      removeConnection: (machineId, connectionId) => {
+        const machine = findMachine(get().machines, machineId);
+        const updatedMachine = removeConnectionFromMachine(
+          machine,
+          connectionId,
+          new Date().toISOString(),
+        );
+        set((state) => ({ machines: replaceMachine(state.machines, machineId, updatedMachine) }));
+      },
+      removeComponent: (machineId, componentId) => {
+        const machine = findMachine(get().machines, machineId);
+        const updatedMachine = removeComponentFromMachine(
+          machine,
+          componentId,
+          new Date().toISOString(),
+        );
         set((state) => ({ machines: replaceMachine(state.machines, machineId, updatedMachine) }));
       },
       updateComponent: (machineId, component) => {

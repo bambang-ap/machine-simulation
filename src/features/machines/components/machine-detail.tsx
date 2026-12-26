@@ -13,6 +13,8 @@ import {
   useNodesState,
   type Connection as FlowConnection,
   type Edge,
+  type EdgeChange,
+  type EdgeChangeset,
 } from "@xyflow/react";
 import { cn } from "@/lib/cn";
 import { componentSchema } from "../domain/schemas";
@@ -73,6 +75,42 @@ function createEdges(machine: Machine): Edge[] {
   }));
 }
 
+function applyVisualEdgeChanges(edges: Edge[], changes: EdgeChange<Edge>[]): Edge[] {
+  return changes.reduce((currentEdges, change) => {
+    switch (change.type) {
+      case "select":
+        return currentEdges.map((edge) =>
+          edge.id === change.id ? { ...edge, selected: change.selected } : edge,
+        );
+      case "add": {
+        if (currentEdges.some((edge) => edge.id === change.item.id)) {
+          return currentEdges;
+        }
+        const nextEdges = [...currentEdges];
+        nextEdges.splice(change.index ?? nextEdges.length, 0, change.item);
+        return nextEdges;
+      }
+      case "replace":
+        return currentEdges.map((edge) => (edge.id === change.id ? change.item : edge));
+      case "update":
+        return currentEdges.map((edge) =>
+          edge.id === change.id ? { ...edge, ...change.item, id: edge.id } : edge,
+        );
+      case "data":
+        return currentEdges.map((edge) =>
+          edge.id === change.id
+            ? {
+                ...edge,
+                data: change.replace ? change.data : { ...edge.data, ...change.data },
+              }
+            : edge,
+        );
+      case "remove":
+        return currentEdges;
+    }
+  }, edges);
+}
+
 export function MachineDetail(props: MachineDetailProps) {
   return (
     <ReactFlowProvider>
@@ -85,13 +123,15 @@ function MachineWorkspace(props: MachineDetailProps) {
   const machine = props.machine;
   const addComponent = useMachineStore((state) => state.addComponent);
   const addConnection = useMachineStore((state) => state.addConnection);
+  const removeConnection = useMachineStore((state) => state.removeConnection);
+  const removeComponent = useMachineStore((state) => state.removeComponent);
   const updateComponent = useMachineStore((state) => state.updateComponent);
   const updateDiagramPosition = useMachineStore((state) => state.updateDiagramPosition);
   const [selectedComponentId, setSelectedComponentId] = useState<string | null>(null);
   const [connectionError, setConnectionError] = useState("");
   const [componentError, setComponentError] = useState("");
   const [nodes, setNodes, onNodesChange] = useNodesState<MachineFlowNode>(createNodes(machine));
-  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(createEdges(machine));
+  const [edges, setEdges] = useEdgesState<Edge>(createEdges(machine));
 
   const sourceNodes = useMemo(() => createNodes(machine), [machine]);
   const sourceEdges = useMemo(() => createEdges(machine), [machine]);
@@ -126,6 +166,28 @@ function MachineWorkspace(props: MachineDetailProps) {
     [addConnection, machine.id],
   );
 
+  const handleEdgesChange = useCallback(
+    (changes: EdgeChangeset<Edge>) => {
+      const edgeChanges = changes.toArray();
+      const removedConnectionIds = new Set(
+        edgeChanges.filter((change) => change.type === "remove").map((change) => change.id),
+      );
+
+      try {
+        for (const connectionId of removedConnectionIds) {
+          removeConnection(machine.id, connectionId);
+        }
+        setConnectionError("");
+      } catch (error) {
+        setConnectionError(error instanceof Error ? error.message : "The connection could not be removed.");
+      }
+
+      const visualChanges = edgeChanges.filter((change) => change.type !== "remove");
+      setEdges((currentEdges) => applyVisualEdgeChanges(currentEdges, visualChanges));
+    },
+    [machine.id, removeConnection, setEdges],
+  );
+
   function handleAddComponent(type: ComponentType) {
     const name = componentLibrary[type].name;
     const component = createComponent(type, name, crypto.randomUUID());
@@ -144,6 +206,21 @@ function MachineWorkspace(props: MachineDetailProps) {
       updateDiagramPosition(machine.id, node.id, node.position);
     } catch (error) {
       setConnectionError(error instanceof Error ? error.message : "The node position could not be saved.");
+    }
+  }
+
+  function handleDeleteComponent() {
+    if (!selectedComponent || !window.confirm(`Delete "${selectedComponent.name}" and its connections?`)) {
+      return;
+    }
+
+    try {
+      removeComponent(machine.id, selectedComponent.id);
+      setSelectedComponentId(null);
+      setComponentError("");
+      setConnectionError("");
+    } catch (error) {
+      setComponentError(error instanceof Error ? error.message : "The component could not be deleted.");
     }
   }
 
@@ -257,16 +334,22 @@ function MachineWorkspace(props: MachineDetailProps) {
                   const componentIds = new Set(machine.components.map((component) => component.id));
                   return Boolean(
                     connection.source &&
-                      connection.target &&
-                      connection.source !== connection.target &&
-                      componentIds.has(connection.source) &&
-                      componentIds.has(connection.target),
+                    connection.target &&
+                    connection.source !== connection.target &&
+                    componentIds.has(connection.source) &&
+                    componentIds.has(connection.target) &&
+                    !machine.connections.some(
+                      (item) =>
+                        item.sourceComponentId === connection.source &&
+                        item.targetComponentId === connection.target,
+                    ),
                   );
                 }}
+                deleteKeyCode={null}
                 nodeTypes={nodeTypes}
                 nodes={nodes}
                 onConnect={handleConnect}
-                onEdgesChange={onEdgesChange}
+                onEdgesChange={handleEdgesChange}
                 onNodeClick={(_event, node) => setSelectedComponentId(node.id)}
                 onNodeDragStop={handleNodeDragStop}
                 onNodesChange={onNodesChange}
@@ -398,6 +481,13 @@ function MachineWorkspace(props: MachineDetailProps) {
               </div>
               {componentError ? <p className="text-sm text-rose-700" role="alert">{componentError}</p> : null}
               <button className="button-primary w-full" type="submit">Save component</button>
+              <button
+                className="w-full rounded-lg border border-rose-200 px-4 py-2 text-sm font-medium text-rose-700 transition-colors hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+                onClick={handleDeleteComponent}
+                type="button"
+              >
+                Delete component
+              </button>
             </form>
           ) : (
             <div className="mt-8 rounded-lg bg-slate-50 px-4 py-7 text-center">
